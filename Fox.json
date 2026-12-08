@@ -1,1149 +1,851 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ツムツム 計算＆キロク室</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Inter', 'Noto Sans JP', sans-serif;
-            background-color: #e2e8f0;
-            color: #1e293b;
-            -webkit-tap-highlight-color: transparent;
-        }
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #94a3b8;
-            border-radius: 9999px;
-        }
-        .coin-gradient {
-            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-        }
-        .navy-gradient {
-            background: linear-gradient(135deg, #1e3a8a 0%, #312e81 100%);
-        }
-        /* フォルダタブ風の繋がり演出 */
-        .folder-tab-active {
-            background-color: #ffffff;
-            color: #1e3a8a;
-            border-color: #cbd5e1;
-            border-bottom-color: #ffffff;
-            position: relative;
-            z-index: 20;
-        }
-        .folder-tab-inactive {
-            background-color: #cbd5e1;
-            color: #475569;
-            border-color: #94a3b8;
-            position: relative;
-            z-index: 10;
-        }
-        .folder-tab-inactive:hover {
-            background-color: #f1f5f9;
-            color: #1e293b;
-        }
-        input[type="number"]::-webkit-inner-spin-button,
-        input[type="number"]::-webkit-outer-spin-button {
-            opacity: 0.6;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ツムツム効率計算＆キロク室</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #1e293b;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --red: #dc2626;
+      --tab-inactive: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    /* 手書きイメージに合わせたフォルダ型タブ */
+    .folder-tabs {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding-left: 14px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 3px solid var(--border);
+      border-bottom: none;
+      border-radius: 14px 14px 0 0;
+      padding: 10px 26px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      cursor: pointer;
+      background: var(--tab-inactive);
+      color: var(--muted);
+      position: relative;
+      top: 3px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--text);
+      z-index: 2;
+      padding-bottom: 13px;
+    }
+
+    .main-box {
+      background: var(--card);
+      border: 3px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      position: relative;
+      z-index: 1;
+      box-shadow: 0 6px 0 rgba(30, 41, 59, 0.12);
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      background: #fff;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .time-inputs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .time-inputs input {
+      text-align: center;
+    }
+
+    .time-inputs span {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* アイテム選択 */
+    .items-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 480px) {
+      .items-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .item-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: #f8fafc;
+    }
+
+    .item-chip input {
+      display: none;
+    }
+
+    .item-chip.checked {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #1e40af;
+    }
+
+    .sale-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-top: 8px;
+      cursor: pointer;
+      color: #b45309;
+    }
+
+    /* 素コイン1回ずつ連続入力 */
+    .coin-entry-box {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+
+    .coin-add-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .coin-add-row input {
+      flex: 1;
+      font-size: 1.1rem;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.05s;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-save {
+      width: 100%;
+      padding: 14px;
+      font-size: 1.05rem;
+      background: var(--green);
+      color: #fff;
+      margin-top: 8px;
+    }
+
+    .btn-sub {
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--red);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .play-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      min-height: 32px;
+    }
+
+    .play-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 2px solid #94a3b8;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .play-chip .num {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .play-chip .val {
+      cursor: pointer;
+      text-decoration: underline dotted;
+    }
+
+    .play-chip button {
+      border: none;
+      background: none;
+      color: var(--red);
+      font-weight: 900;
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    /* 計算結果グリッド */
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-card {
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #fff;
+    }
+
+    .stat-card.highlight {
+      grid-column: 1 / -1;
+      border-color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 1.3rem;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+
+    .stat-card.highlight .stat-value {
+      font-size: 1.55rem;
+      color: #15803d;
+    }
+
+    /* キロク室 */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .summary-section {
+      margin-bottom: 20px;
+    }
+
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    .summary-table th,
+    .summary-table td {
+      border-bottom: 1px solid #cbd5e1;
+      padding: 8px 6px;
+      text-align: right;
+    }
+
+    .summary-table th:first-child,
+    .summary-table td:first-child {
+      text-align: left;
+    }
+
+    .log-card {
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+    }
+
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .log-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .log-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .log-coins-list {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: #475569;
+      word-break: break-all;
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 0;
+      font-weight: 700;
+    }
+  </style>
 </head>
-<body class="min-h-screen pb-16">
-
-    <!-- ヘッダー -->
-    <header class="navy-gradient text-white shadow-md">
-        <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
-            <div class="flex items-center space-x-2.5">
-                <div class="w-8 h-8 rounded-full coin-gradient flex items-center justify-center shadow border-2 border-yellow-200 shrink-0">
-                    <span class="text-yellow-950 font-black text-base">C</span>
-                </div>
-                <div>
-                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none">ツムツム効率計算＆キロク室</h1>
-                    <p class="text-[10px] text-indigo-200 mt-0.5">1回ずつ素コイン入力 ・ 一律1.3倍基準</p>
-                </div>
-            </div>
-            <div class="text-right">
-                <span id="headerSavedCount" class="text-[11px] font-bold bg-white/15 px-2.5 py-1 rounded-full">保存済: 0件</span>
-            </div>
-        </div>
-    </header>
-
-    <!-- トースト通知エリア -->
-    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-    <!-- カスタム確認モーダル -->
-    <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
-            <h3 id="modalTitle" class="text-lg font-extrabold text-slate-800 mb-2">確認</h3>
-            <p id="modalMessage" class="text-sm text-slate-600 mb-6 leading-relaxed"></p>
-            <div class="flex justify-end space-x-3">
-                <button id="modalCancelBtn" class="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">キャンセル</button>
-                <button id="modalConfirmBtn" class="px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 shadow-md transition">実行する</button>
-            </div>
-        </div>
+<body>
+  <div class="container">
+    <!-- フォルダ型タブ -->
+    <div class="folder-tabs">
+      <button class="tab-btn active" data-tab="calc">計算</button>
+      <button class="tab-btn" data-tab="record">キロク室</button>
     </div>
 
-    <!-- メインコンテナ（手書きラフ風のフォルダタブ＋本体ボックス構成） -->
-    <main class="max-w-3xl mx-auto px-3 sm:px-4 pt-5">
-
-        <!-- フォルダ型タブヘッダー（「計算」タブ ＆ 「キロク室」タブ） -->
-        <div class="flex items-end px-2 sm:px-4 space-x-2">
-            <button type="button" id="tabBtnCalc" onclick="switchTab('calc')"
-                class="folder-tab-active flex-1 sm:flex-none sm:w-44 py-3 px-4 rounded-t-2xl border-t-2 border-x-2 font-black text-base sm:text-lg tracking-wide transition flex items-center justify-center gap-2 shadow-sm">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-                <span>計算</span>
-            </button>
-
-            <button type="button" id="tabBtnRoom" onclick="switchTab('room')"
-                class="folder-tab-inactive flex-1 sm:flex-none sm:w-48 py-3 px-4 rounded-t-2xl border-t-2 border-x-2 font-black text-base sm:text-lg tracking-wide transition flex items-center justify-center gap-2">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
-                <span>キロク室</span>
-                <span id="tabRoomBadge" class="text-xs bg-indigo-600 text-white px-2 py-0.5 rounded-full font-extrabold">0</span>
-            </button>
+    <div class="main-box">
+      <!-- 計算画面 -->
+      <div id="panel-calc" class="panel active">
+        <div class="grid-2">
+          <div class="field">
+            <label for="tsum-name">ツム名（自由入力）</label>
+            <input type="text" id="tsum-name" list="tsum-history-list" placeholder="例：ガストン / ナミネ" />
+            <datalist id="tsum-history-list"></datalist>
+          </div>
+          <div class="field">
+            <label for="skill-lv">スキルレベル</label>
+            <select id="skill-lv">
+              <option value="SL6">SL6</option>
+              <option value="SL5">SL5</option>
+              <option value="SL4">SL4</option>
+              <option value="SL3">SL3</option>
+              <option value="SL2">SL2</option>
+              <option value="SL1">SL1</option>
+            </select>
+          </div>
         </div>
 
-        <!-- フォルダ本体ボックス -->
-        <div class="bg-white rounded-3xl border-2 border-slate-300 shadow-lg p-4 sm:p-6 -mt-[2px] relative z-10">
-
-            <!-- ==========================================
-                 タブ1：計算画面（けいさんがめん）
-                 ========================================== -->
-            <div id="viewCalc" class="space-y-5">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <h2 class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
-                        <span class="w-2.5 h-6 bg-indigo-600 rounded-full inline-block"></span>
-                        けいさんがめん
-                    </h2>
-                    <button type="button" onclick="confirmResetSession()" class="text-xs font-bold text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-3 py-1.5 rounded-xl transition">
-                        入力をリセット
-                    </button>
-                </div>
-
-                <!-- 1. ツム名（自由入力） & スキルレベル -->
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                    <div class="sm:col-span-8">
-                        <label for="tsumNameInput" class="block text-xs font-extrabold text-slate-700 mb-1">
-                            ツム名 <span class="text-rose-500">*</span>
-                            <span class="text-[11px] font-normal text-slate-400 ml-1">(自由入力)</span>
-                        </label>
-                        <input type="text" id="tsumNameInput" list="pastTsumList" placeholder="例: ガストン / ナミネ など"
-                            class="w-full rounded-xl border-2 border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:border-indigo-500 outline-none transition">
-                        <datalist id="pastTsumList"></datalist>
-                    </div>
-
-                    <div class="sm:col-span-4">
-                        <label for="skillLevelInput" class="block text-xs font-extrabold text-slate-700 mb-1">
-                            スキルレベル
-                        </label>
-                        <select id="skillLevelInput" class="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-800 focus:border-indigo-500 outline-none transition">
-                            <option value="SL6" selected>SL6 (MAX)</option>
-                            <option value="SL5">SL5</option>
-                            <option value="SL4">SL4</option>
-                            <option value="SL3">SL3</option>
-                            <option value="SL2">SL2</option>
-                            <option value="SL1">SL1</option>
-                            <option value="未設定">未設定</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- 2. 素コインを1回ずつ追加するエリア -->
-                <div class="bg-amber-50/70 rounded-2xl p-4 border-2 border-amber-200">
-                    <div class="flex items-center justify-between mb-2">
-                        <label for="singleCoinInput" class="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
-                            <span class="w-5 h-5 rounded-full coin-gradient text-yellow-950 font-black text-[11px] inline-flex items-center justify-center">1</span>
-                            素コインを1回ずつ入力 <span class="text-rose-600">*</span>
-                        </label>
-                        <span class="text-xs font-extrabold text-indigo-700 bg-white px-2.5 py-0.5 rounded-full border border-indigo-200">
-                            現在 <span id="inlinePlayCount">0</span> 回目まで記録中
-                        </span>
-                    </div>
-
-                    <!-- 1回分の入力フォーム（Enterキーまたは「追加」ボタン） -->
-                    <div class="flex gap-2">
-                        <div class="relative flex-1">
-                            <input type="number" id="singleCoinInput" min="0" step="1" placeholder="1プレイの素コインを入力 (例: 6200)"
-                                onkeydown="handleCoinInputKeydown(event)"
-                                class="w-full rounded-xl border-2 border-amber-400 bg-white pl-3.5 pr-9 py-3 text-base font-black text-slate-800 shadow-sm focus:border-indigo-600 outline-none">
-                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-amber-700">枚</span>
-                        </div>
-                        <button type="button" onclick="addSinglePlayCoin()"
-                            class="px-5 py-3 rounded-xl font-black text-sm text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 shadow-md transition shrink-0 flex items-center gap-1">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"></path></svg>
-                            <span>追加</span>
-                        </button>
-                    </div>
-
-                    <!-- 入力された各回の素コインリスト（チップ表示・個別削除＆編集可） -->
-                    <div class="mt-3">
-                        <div class="flex items-center justify-between mb-1.5">
-                            <span class="text-[11px] font-bold text-amber-900/80">入力済みのプレイ履歴（タップで数値修正 / ×で削除）:</span>
-                            <button type="button" id="clearPlaysBtn" onclick="clearPlayCoins()" class="hidden text-[11px] font-bold text-rose-600 hover:underline">
-                                すべて消す
-                            </button>
-                        </div>
-                        <div id="playCoinsListContainer" class="flex flex-wrap gap-2 min-h-[42px] bg-white/80 rounded-xl p-2.5 border border-amber-200/80">
-                            <span class="text-xs text-slate-400 self-center mx-auto">まだ素コインが追加されていません</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 3. 所要時間（合計時間：分・秒） -->
-                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <label class="text-xs font-extrabold text-slate-700">
-                            全体の所要時間（分・秒） <span class="text-rose-500">*</span>
-                        </label>
-                        <span class="text-[11px] font-bold text-slate-500">
-                            総秒数: <span id="previewTotalSeconds" class="text-indigo-700 font-black">0</span> 秒
-                            <span id="previewAvgSecPerPlay" class="text-slate-400 ml-1"></span>
-                        </span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="relative">
-                            <input type="number" id="durationMinInput" min="0" step="1" placeholder="0" oninput="updateLiveCalculation()"
-                                class="w-full rounded-xl border-2 border-slate-200 bg-white pl-3 pr-9 py-2.5 text-base font-black text-center text-slate-800 focus:border-indigo-500 outline-none">
-                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">分</span>
-                        </div>
-                        <div class="relative">
-                            <input type="number" id="durationSecInput" min="0" max="59" step="1" placeholder="0" oninput="updateLiveCalculation()"
-                                class="w-full rounded-xl border-2 border-slate-200 bg-white pl-3 pr-9 py-2.5 text-base font-black text-center text-slate-800 focus:border-indigo-500 outline-none">
-                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">秒</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 4. 使用アイテム選択（複数選択可・セール割引トグル） -->
-                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                        <span class="text-xs font-extrabold text-slate-700">使用アイテム選択</span>
-                        <label class="inline-flex items-center cursor-pointer select-none bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-xl">
-                            <input type="checkbox" id="itemSaleToggle" onchange="updateItemLabelsAndCalc()" class="rounded text-rose-600 focus:ring-rose-500 mr-1.5 w-3.5 h-3.5">
-                            <span class="text-[11px] font-extrabold text-rose-600">セール割引 (30%OFF)</span>
-                        </label>
-                    </div>
-
-                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2" id="itemCheckboxesContainer">
-                        <label class="cursor-pointer select-none">
-                            <input type="checkbox" id="item_5to4" data-name="5→4" data-normal="1800" data-sale="1260" onchange="updateLiveCalculation()" class="peer sr-only" checked>
-                            <div class="p-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white transition text-center shadow-sm">
-                                <div class="text-xs font-extrabold">5→4</div>
-                                <div class="item-price-label text-[10px] opacity-85 mt-0.5 font-semibold">1,800</div>
-                            </div>
-                        </label>
-
-                        <label class="cursor-pointer select-none">
-                            <input type="checkbox" id="item_coin" data-name="+Coin" data-normal="500" data-sale="350" onchange="updateLiveCalculation()" class="peer sr-only" checked>
-                            <div class="p-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 peer-checked:border-amber-500 peer-checked:bg-amber-500 peer-checked:text-white transition text-center shadow-sm">
-                                <div class="text-xs font-extrabold">+Coin</div>
-                                <div class="item-price-label text-[10px] opacity-85 mt-0.5 font-semibold">500</div>
-                            </div>
-                        </label>
-
-                        <label class="cursor-pointer select-none">
-                            <input type="checkbox" id="item_time" data-name="+Time" data-normal="1000" data-sale="700" onchange="updateLiveCalculation()" class="peer sr-only">
-                            <div class="p-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white transition text-center shadow-sm">
-                                <div class="text-xs font-extrabold">+Time</div>
-                                <div class="item-price-label text-[10px] opacity-85 mt-0.5 font-semibold">1,000</div>
-                            </div>
-                        </label>
-
-                        <label class="cursor-pointer select-none">
-                            <input type="checkbox" id="item_bomb" data-name="+Bomb" data-normal="1500" data-sale="1050" onchange="updateLiveCalculation()" class="peer sr-only">
-                            <div class="p-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white transition text-center shadow-sm">
-                                <div class="text-xs font-extrabold">+Bomb</div>
-                                <div class="item-price-label text-[10px] opacity-85 mt-0.5 font-semibold">1,500</div>
-                            </div>
-                        </label>
-
-                        <label class="cursor-pointer select-none">
-                            <input type="checkbox" id="item_score" data-name="+Score" data-normal="500" data-sale="350" onchange="updateLiveCalculation()" class="peer sr-only">
-                            <div class="p-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white transition text-center shadow-sm">
-                                <div class="text-xs font-extrabold">+Score</div>
-                                <div class="item-price-label text-[10px] opacity-85 mt-0.5 font-semibold">500</div>
-                            </div>
-                        </label>
-
-                        <label class="cursor-pointer select-none">
-                            <input type="checkbox" id="item_exp" data-name="+Exp" data-normal="500" data-sale="350" onchange="updateLiveCalculation()" class="peer sr-only">
-                            <div class="p-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white transition text-center shadow-sm">
-                                <div class="text-xs font-extrabold">+Exp</div>
-                                <div class="item-price-label text-[10px] opacity-85 mt-0.5 font-semibold">500</div>
-                            </div>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- 5. リアルタイム計算結果パネル -->
-                <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-inner">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-700/80">
-                        <span class="text-xs font-extrabold text-amber-400">計算結果プレビュー</span>
-                        <span class="text-[11px] text-slate-400">利益 ＝ 総コイン×1.3 − 消費コイン</span>
-                    </div>
-
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                        <!-- プレイ回数 -->
-                        <div class="bg-slate-800 rounded-xl p-3 border border-slate-700">
-                            <div class="text-[11px] text-slate-400 font-semibold">プレイ回数</div>
-                            <div class="mt-0.5 flex items-baseline gap-1">
-                                <span id="prevPlayCount" class="text-lg sm:text-xl font-black text-white">0</span>
-                                <span class="text-[11px] text-slate-400">回</span>
-                            </div>
-                        </div>
-
-                        <!-- 総コイン -->
-                        <div class="bg-slate-800 rounded-xl p-3 border border-slate-700">
-                            <div class="text-[11px] text-slate-400 font-semibold">総コイン (素合計)</div>
-                            <div class="mt-0.5 flex items-baseline gap-1">
-                                <span id="prevTotalCoins" class="text-lg sm:text-xl font-black text-white">0</span>
-                                <span class="text-[11px] text-slate-400">枚</span>
-                            </div>
-                        </div>
-
-                        <!-- 平均素コイン -->
-                        <div class="bg-slate-800 rounded-xl p-3 border border-slate-700">
-                            <div class="text-[11px] text-slate-400 font-semibold">平均 (1回素コイン)</div>
-                            <div class="mt-0.5 flex items-baseline gap-1">
-                                <span id="prevAvgCoins" class="text-lg sm:text-xl font-black text-amber-300">0</span>
-                                <span class="text-[11px] text-slate-400">枚</span>
-                            </div>
-                        </div>
-
-                        <!-- 消費コイン -->
-                        <div class="bg-slate-800 rounded-xl p-3 border border-slate-700">
-                            <div class="text-[11px] text-slate-400 font-semibold">消費コイン</div>
-                            <div class="mt-0.5 flex items-baseline gap-1">
-                                <span id="prevCostCoins" class="text-lg sm:text-xl font-black text-rose-400">0</span>
-                                <span class="text-[11px] text-slate-400">枚</span>
-                            </div>
-                            <div class="text-[10px] text-slate-400">1回 <span id="prevUnitCost">0</span>枚 × <span id="prevCostCount">0</span>回</div>
-                        </div>
-
-                        <!-- 利益（一律1.3倍） -->
-                        <div class="bg-slate-800 rounded-xl p-3 border border-slate-700">
-                            <div class="text-[11px] text-slate-400 font-semibold">利益 (1.3倍基準)</div>
-                            <div class="mt-0.5 flex items-baseline gap-1">
-                                <span id="prevProfit" class="text-lg sm:text-xl font-black text-emerald-400">0</span>
-                                <span class="text-[11px] text-slate-400">枚</span>
-                            </div>
-                            <div class="text-[10px] text-slate-400">1.3倍後: <span id="prevGross13">0</span>枚</div>
-                        </div>
-
-                        <!-- 1分効率（利益 ÷ 秒数 × 60） -->
-                        <div class="bg-indigo-900 rounded-xl p-3 border-2 border-indigo-500/70">
-                            <div class="text-[11px] text-indigo-200 font-bold">1分効率</div>
-                            <div class="mt-0.5 flex items-baseline gap-1">
-                                <span id="prevCpm" class="text-xl sm:text-2xl font-black text-amber-400">0</span>
-                                <span class="text-[11px] text-indigo-200 font-bold">枚/分</span>
-                            </div>
-                            <div class="text-[10px] text-indigo-300">秒効率: <span id="prevCps" class="font-bold text-white">0.0</span> 枚/秒</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- キロク室へ保存ボタン -->
-                <div class="pt-1">
-                    <button type="button" onclick="saveCurrentSessionToRoom()"
-                        class="w-full py-4 rounded-2xl font-black text-white navy-gradient hover:opacity-95 active:scale-[0.99] shadow-lg transition flex items-center justify-center gap-2 text-base">
-                        <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
-                        <span>キロク室へ保存する</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- ==========================================
-                 タブ2：キロク室（記録・集計画面）
-                 ========================================== -->
-            <div id="viewRoom" class="hidden space-y-6">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                    <h2 class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
-                        <span class="w-2.5 h-6 bg-amber-500 rounded-full inline-block"></span>
-                        キロク室（通算集計＆履歴）
-                    </h2>
-                    <div class="flex items-center gap-2">
-                        <button type="button" onclick="exportCSV()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-xl transition flex items-center gap-1">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                            <span>CSV出力</span>
-                        </button>
-                        <label class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-xl transition flex items-center gap-1 cursor-pointer">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-                            <span>CSV読込</span>
-                            <input type="file" id="csvImportInput" accept=".csv" class="hidden" onchange="importCSV(event)">
-                        </label>
-                    </div>
-                </div>
-
-                <!-- ツム別 通算集計ランキング -->
-                <div>
-                    <h3 class="text-sm font-extrabold text-slate-700 mb-2.5 flex items-center gap-1.5">
-                        <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"></path></svg>
-                        ツム別 通算効率ランキング
-                    </h3>
-                    <div class="overflow-x-auto rounded-2xl border border-slate-200">
-                        <table class="w-full text-left border-collapse">
-                            <thead class="bg-slate-50">
-                                <tr class="border-b border-slate-200 text-[11px] font-extrabold text-slate-500 whitespace-nowrap">
-                                    <th class="py-2.5 px-3">順位 / ツム名</th>
-                                    <th class="py-2.5 px-2.5 text-right">総回数</th>
-                                    <th class="py-2.5 px-2.5 text-right">平均素コイン</th>
-                                    <th class="py-2.5 px-2.5 text-right">総利益(1.3倍)</th>
-                                    <th class="py-2.5 px-3 text-right text-indigo-700">平均1分効率</th>
-                                </tr>
-                            </thead>
-                            <tbody id="summaryTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm">
-                                <!-- JSで動的生成 -->
-                            </tbody>
-                        </table>
-                    </div>
-                    <div id="emptySummaryMessage" class="hidden py-8 text-center text-slate-400 text-xs font-bold bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                        「計算」タブから記録を保存すると、ここにツム別の通算ランキングが表示されます
-                    </div>
-                </div>
-
-                <!-- 保存済みセッション履歴一覧 -->
-                <div>
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                        <h3 class="text-sm font-extrabold text-slate-700 flex items-center gap-1.5">
-                            <span>記録ログ一覧</span>
-                            <span id="historyCountBadge" class="text-xs font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">0件</span>
-                        </h3>
-                        <div class="flex items-center gap-2">
-                            <select id="filterTsumSelect" onchange="renderRoomView()" class="rounded-xl border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 outline-none">
-                                <option value="ALL">すべてのツム</option>
-                            </select>
-                            <button type="button" onclick="confirmClearAll()" class="text-xs font-bold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-xl border border-rose-200 transition">
-                                全削除
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="historyCardsContainer" class="space-y-3">
-                        <!-- JSでカード形式の履歴を生成 -->
-                    </div>
-
-                    <div id="emptyHistoryMessage" class="hidden py-10 text-center text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                        <p class="text-sm font-bold">キロク室はまだ空です</p>
-                        <button type="button" onclick="switchTab('calc')" class="mt-3 text-xs font-extrabold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-4 py-2 rounded-xl transition">
-                            「計算」画面へ戻って記録する
-                        </button>
-                    </div>
-                </div>
-            </div>
-
+        <div class="field">
+          <label>合計所要時間（手動入力）</label>
+          <div class="time-inputs">
+            <input type="number" id="time-min" min="0" value="10" />
+            <span>分</span>
+            <input type="number" id="time-sec" min="0" max="59" value="0" />
+            <span>秒</span>
+          </div>
         </div>
-    </main>
 
-    <!-- 1プレイ数値編集モーダル -->
-    <div id="editPlayModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-xs w-full p-5 shadow-2xl">
-            <h3 id="editPlayModalTitle" class="text-base font-extrabold text-slate-800 mb-3">素コインの修正</h3>
-            <input type="number" id="editPlayCoinInput" min="0" step="1"
-                class="w-full rounded-xl border-2 border-indigo-400 px-3.5 py-2.5 text-lg font-black text-slate-800 outline-none mb-4">
-            <div class="flex justify-end gap-2">
-                <button type="button" onclick="closeEditPlayModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">キャンセル</button>
-                <button type="button" onclick="saveEditedPlayCoin()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700">更新する</button>
-            </div>
+        <div class="field">
+          <label>使用アイテム（1プレイあたり）</label>
+          <div class="items-grid" id="items-grid">
+            <label class="item-chip checked" data-cost="1800" data-name="5→4">
+              <input type="checkbox" checked />
+              <span>5→4</span><span>1,800</span>
+            </label>
+            <label class="item-chip checked" data-cost="500" data-name="+Coin">
+              <input type="checkbox" checked />
+              <span>+Coin</span><span>500</span>
+            </label>
+            <label class="item-chip" data-cost="1500" data-name="+Bubble">
+              <input type="checkbox" />
+              <span>+Bubble</span><span>1,500</span>
+            </label>
+            <label class="item-chip" data-cost="1000" data-name="+Time">
+              <input type="checkbox" />
+              <span>+Time</span><span>1,000</span>
+            </label>
+            <label class="item-chip" data-cost="500" data-name="+Score">
+              <input type="checkbox" />
+              <span>+Score</span><span>500</span>
+            </label>
+            <label class="item-chip" data-cost="500" data-name="+Exp">
+              <input type="checkbox" />
+              <span>+Exp</span><span>500</span>
+            </label>
+          </div>
+          <label class="sale-toggle">
+            <input type="checkbox" id="sale-check" />
+            アイテムセール中（30%OFF）
+          </label>
         </div>
+
+        <!-- 素コイン1回ずつ入力 -->
+        <div class="coin-entry-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label style="margin:0;">素コインを1回ずつ追加（現在 <span id="play-count-badge">0</span> 回）</label>
+            <button type="button" class="btn btn-danger" id="clear-plays-btn">リセット</button>
+          </div>
+          <div class="coin-add-row">
+            <input type="number" id="single-coin-input" min="0" placeholder="例: 6500" />
+            <button type="button" class="btn btn-primary" id="add-coin-btn">追加</button>
+          </div>
+          <div class="play-chips" id="play-chips"></div>
+        </div>
+
+        <!-- リアルタイム計算結果 -->
+        <div class="result-grid">
+          <div class="stat-card">
+            <div class="stat-label">総コイン（素コイン合計）</div>
+            <div class="stat-value" id="res-total">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">平均素コイン</div>
+            <div class="stat-value" id="res-avg">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">消費コイン</div>
+            <div class="stat-value" id="res-cost">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">利益（一律1.3倍計算）</div>
+            <div class="stat-value" id="res-profit">0</div>
+          </div>
+          <div class="stat-card highlight">
+            <div class="stat-label">1分効率（利益 ÷ 秒数 × 60）</div>
+            <div class="stat-value" id="res-efficiency">0 コイン/分</div>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-save" id="save-record-btn">キロク室へ保存する</button>
+      </div>
+
+      <!-- キロク室画面 -->
+      <div id="panel-record" class="panel">
+        <h2>
+          <span>ツム別通算集計</span>
+          <div class="toolbar">
+            <button type="button" class="btn btn-sub" id="export-json-btn">JSON保存</button>
+            <button type="button" class="btn btn-sub" id="import-json-btn">読込</button>
+            <input type="file" id="import-file-input" accept=".json" style="display:none;" />
+          </div>
+        </h2>
+
+        <div class="summary-section" id="summary-container"></div>
+
+        <h2>保存履歴</h2>
+        <div id="logs-container"></div>
+      </div>
     </div>
+  </div>
 
-    <script>
-        // ==========================================
-        // 状態管理 & 定数
-        // ==========================================
-        const STORAGE_KEY = 'tsum_efficiency_room_v3';
-        let savedRecords = [];     // キロク室に保存されたセッション配列
-        let currentPlayCoins = []; // 現在「計算」タブで1回ずつ追加中の素コイン配列 [6200, 5800, ...]
-        let editingPlayIndex = -1;
+  <script>
+    const STORAGE_KEY = "tsum_efficiency_records_v3";
+    let plays = [];
+    let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
 
-        // ==========================================
-        // 初期化処理
-        // ==========================================
-        window.onload = function () {
-            loadRecords();
-            updateItemLabelsAndCalc();
-            renderPlayCoinsList();
-            renderRoomView();
-        };
+    // タブ切替
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "record") renderRecords();
+      });
+    });
 
-        function loadRecords() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                savedRecords = raw ? JSON.parse(raw) : [];
-            } catch (e) {
-                console.error('データ読み込みエラー:', e);
-                savedRecords = [];
+    // アイテム選択
+    document.querySelectorAll(".item-chip").forEach((chip) => {
+      const cb = chip.querySelector("input");
+      cb.addEventListener("change", () => {
+        chip.classList.toggle("checked", cb.checked);
+        recalculate();
+      });
+    });
+
+    document.getElementById("sale-check").addEventListener("change", recalculate);
+    document.getElementById("time-min").addEventListener("input", recalculate);
+    document.getElementById("time-sec").addEventListener("input", recalculate);
+
+    // 素コイン1回追加
+    const singleCoinInput = document.getElementById("single-coin-input");
+    function addPlayCoin() {
+      const val = parseInt(singleCoinInput.value, 10);
+      if (isNaN(val) || val < 0) return;
+      plays.push(val);
+      singleCoinInput.value = "";
+      singleCoinInput.focus();
+      renderPlayChips();
+      recalculate();
+    }
+
+    document.getElementById("add-coin-btn").addEventListener("click", addPlayCoin);
+    singleCoinInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addPlayCoin();
+      }
+    });
+
+    document.getElementById("clear-plays-btn").addEventListener("click", () => {
+      if (plays.length === 0) return;
+      plays = [];
+      renderPlayChips();
+      recalculate();
+    });
+
+    function renderPlayChips() {
+      const container = document.getElementById("play-chips");
+      document.getElementById("play-count-badge").textContent = plays.length;
+      container.innerHTML = "";
+      plays.forEach((coin, idx) => {
+        const chip = document.createElement("div");
+        chip.className = "play-chip";
+        chip.innerHTML = `
+          <span class="num">#${idx + 1}</span>
+          <span class="val" title="タップで修正">${coin.toLocaleString()}</span>
+          <button type="button" title="削除">×</button>
+        `;
+        chip.querySelector(".val").addEventListener("click", () => {
+          const edited = prompt(`${idx + 1}回目の素コインを修正:`, coin);
+          if (edited !== null) {
+            const num = parseInt(edited, 10);
+            if (!isNaN(num) && num >= 0) {
+              plays[idx] = num;
+              renderPlayChips();
+              recalculate();
             }
+          }
+        });
+        chip.querySelector("button").addEventListener("click", () => {
+          plays.splice(idx, 1);
+          renderPlayChips();
+          recalculate();
+        });
+        container.appendChild(chip);
+      });
+    }
+
+    function getItemCostPerPlay() {
+      let cost = 0;
+      const isSale = document.getElementById("sale-check").checked;
+      document.querySelectorAll(".item-chip").forEach((chip) => {
+        if (chip.querySelector("input").checked) {
+          let c = parseInt(chip.dataset.cost, 10);
+          if (isSale) c = Math.round(c * 0.7);
+          cost += c;
         }
+      });
+      return cost;
+    }
 
-        function persistRecords() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecords));
-            } catch (e) {
-                showToast('保存に失敗しました', 'error');
-            }
+    function getSelectedItemNames() {
+      const names = [];
+      document.querySelectorAll(".item-chip").forEach((chip) => {
+        if (chip.querySelector("input").checked) {
+          names.push(chip.dataset.name);
         }
+      });
+      if (document.getElementById("sale-check").checked && names.length > 0) {
+        names.push("セール30%OFF");
+      }
+      return names.length ? names.join(", ") : "ノーアイテム";
+    }
 
-        // ==========================================
-        // タブ切り替え（「計算」 ⇔ 「キロク室」）
-        // ==========================================
-        function switchTab(tabName) {
-            const viewCalc = document.getElementById('viewCalc');
-            const viewRoom = document.getElementById('viewRoom');
-            const btnCalc = document.getElementById('tabBtnCalc');
-            const btnRoom = document.getElementById('tabBtnRoom');
+    function recalculate() {
+      const count = plays.length;
+      const totalCoin = plays.reduce((a, b) => a + b, 0);
+      const avgCoin = count > 0 ? Math.round(totalCoin / count) : 0;
+      const totalCost = getItemCostPerPlay() * count;
+      const profit = Math.round(totalCoin * 1.3) - totalCost;
 
-            if (tabName === 'calc') {
-                viewCalc.classList.remove('hidden');
-                viewRoom.classList.add('hidden');
-                btnCalc.className = 'folder-tab-active flex-1 sm:flex-none sm:w-44 py-3 px-4 rounded-t-2xl border-t-2 border-x-2 font-black text-base sm:text-lg tracking-wide transition flex items-center justify-center gap-2 shadow-sm';
-                btnRoom.className = 'folder-tab-inactive flex-1 sm:flex-none sm:w-48 py-3 px-4 rounded-t-2xl border-t-2 border-x-2 font-black text-base sm:text-lg tracking-wide transition flex items-center justify-center gap-2';
-            } else {
-                viewCalc.classList.add('hidden');
-                viewRoom.classList.remove('hidden');
-                btnRoom.className = 'folder-tab-active flex-1 sm:flex-none sm:w-48 py-3 px-4 rounded-t-2xl border-t-2 border-x-2 font-black text-base sm:text-lg tracking-wide transition flex items-center justify-center gap-2 shadow-sm';
-                btnCalc.className = 'folder-tab-inactive flex-1 sm:flex-none sm:w-44 py-3 px-4 rounded-t-2xl border-t-2 border-x-2 font-black text-base sm:text-lg tracking-wide transition flex items-center justify-center gap-2';
-                renderRoomView();
-            }
+      const min = parseInt(document.getElementById("time-min").value, 10) || 0;
+      const sec = parseInt(document.getElementById("time-sec").value, 10) || 0;
+      const totalSeconds = min * 60 + sec;
+      const perMin = totalSeconds > 0 ? Math.round((profit / totalSeconds) * 60) : 0;
+
+      document.getElementById("res-total").textContent = totalCoin.toLocaleString();
+      document.getElementById("res-avg").textContent = avgCoin.toLocaleString();
+      document.getElementById("res-cost").textContent = totalCost.toLocaleString();
+      document.getElementById("res-profit").textContent = profit.toLocaleString();
+      document.getElementById("res-efficiency").textContent = `${perMin.toLocaleString()} コイン/分`;
+
+      return { count, totalCoin, avgCoin, totalCost, profit, totalSeconds, perMin };
+    }
+
+    // 保存
+    document.getElementById("save-record-btn").addEventListener("click", () => {
+      const tsumName = document.getElementById("tsum-name").value.trim() || "名称未設定";
+      const skill = document.getElementById("skill-lv").value;
+      const stats = recalculate();
+
+      if (stats.count === 0) {
+        alert("素コインを1回以上追加してください。");
+        return;
+      }
+      if (stats.totalSeconds <= 0) {
+        alert("所要時間（分・秒）を入力してください。");
+        return;
+      }
+
+      const record = {
+        id: Date.now(),
+        date: new Date().toLocaleString("ja-JP", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }),
+        tsumName,
+        skill,
+        items: getSelectedItemNames(),
+        plays: [...plays],
+        ...stats
+      };
+
+      records.unshift(record);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      updateDatalist();
+
+      plays = [];
+      renderPlayChips();
+      recalculate();
+      alert(`「${tsumName} (${skill})」をキロク室に保存しました！`);
+    });
+
+    function updateDatalist() {
+      const list = document.getElementById("tsum-history-list");
+      const names = [...new Set(records.map((r) => r.tsumName))];
+      list.innerHTML = names.map((n) => `<option value="${n}"></option>`).join("");
+    }
+
+    function renderRecords() {
+      const summaryEl = document.getElementById("summary-container");
+      const logsEl = document.getElementById("logs-container");
+
+      if (records.length === 0) {
+        summaryEl.innerHTML = `<div class="empty-msg">まだ記録がありません</div>`;
+        logsEl.innerHTML = "";
+        return;
+      }
+
+      // ツム×スキル別集計
+      const map = {};
+      records.forEach((r) => {
+        const key = `${r.tsumName} (${r.skill})`;
+        if (!map[key]) {
+          map[key] = { key, count: 0, totalCoin: 0, profit: 0, totalSeconds: 0 };
         }
+        map[key].count += r.count;
+        map[key].totalCoin += r.totalCoin;
+        map[key].profit += r.profit;
+        map[key].totalSeconds += r.totalSeconds;
+      });
 
-        // ==========================================
-        // 素コインの1回ずつ追加・編集・削除
-        // ==========================================
-        function handleCoinInputKeydown(event) {
-            if (event.key === 'Enter') {
-                event.preventDefault();
-                addSinglePlayCoin();
-            }
+      const summaryList = Object.values(map).map((m) => ({
+        ...m,
+        avgCoin: Math.round(m.totalCoin / m.count),
+        perMin: m.totalSeconds > 0 ? Math.round((m.profit / m.totalSeconds) * 60) : 0
+      })).sort((a, b) => b.perMin - a.perMin);
+
+      summaryEl.innerHTML = `
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>ツム</th>
+              <th>回数</th>
+              <th>平均素コイン</th>
+              <th>1分効率</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${summaryList.map((s) => `
+              <tr>
+                <td><strong>${s.key}</strong></td>
+                <td>${s.count}回</td>
+                <td>${s.avgCoin.toLocaleString()}</td>
+                <td style="color:#15803d; font-weight:800;">${s.perMin.toLocaleString()}/分</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+
+      logsEl.innerHTML = records.map((r) => {
+        const m = Math.floor(r.totalSeconds / 60);
+        const s = r.totalSeconds % 60;
+        return `
+          <div class="log-card">
+            <div class="log-header">
+              <span>${r.tsumName} (${r.skill})</span>
+              <button type="button" class="btn btn-danger" onclick="deleteRecord(${r.id})">削除</button>
+            </div>
+            <div class="log-meta">${r.date} ／ ${r.count}回 ／ ${m}分${s}秒 ／ ${r.items}</div>
+            <div class="log-stats">
+              <span>総: ${r.totalCoin.toLocaleString()}</span>
+              <span>平均: ${r.avgCoin.toLocaleString()}</span>
+              <span>利益: ${r.profit.toLocaleString()}</span>
+              <span style="color:#15803d;">効率: ${r.perMin.toLocaleString()}/分</span>
+            </div>
+            <div class="log-coins-list">内訳: ${r.plays.map((c) => c.toLocaleString()).join(" → ")}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.deleteRecord = function (id) {
+      if (!confirm("この記録を削除しますか？")) return;
+      records = records.filter((r) => r.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      renderRecords();
+      updateDatalist();
+    };
+
+    // JSONエクスポート / インポート
+    document.getElementById("export-json-btn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(records, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `tsum_records_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    const fileInput = document.getElementById("import-file-input");
+    document.getElementById("import-json-btn").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (Array.isArray(imported)) {
+            records = imported;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            renderRecords();
+            updateDatalist();
+            alert("JSONデータを読み込みました！");
+          } else {
+            alert("形式が正しくありません。");
+          }
+        } catch {
+          alert("JSONの読み込みに失敗しました。");
         }
-
-        function addSinglePlayCoin() {
-            const input = document.getElementById('singleCoinInput');
-            const rawVal = input.value.trim();
-            if (rawVal === '') {
-                showToast('素コイン数を入力してください', 'error');
-                input.focus();
-                return;
-            }
-            const val = parseInt(rawVal, 10);
-            if (isNaN(val) || val < 0) {
-                showToast('0以上の数値を入力してください', 'error');
-                input.focus();
-                return;
-            }
-
-            currentPlayCoins.push(val);
-            input.value = '';
-            input.focus();
-
-            renderPlayCoinsList();
-            updateLiveCalculation();
-        }
-
-        function removePlayCoin(index) {
-            currentPlayCoins.splice(index, 1);
-            renderPlayCoinsList();
-            updateLiveCalculation();
-        }
-
-        function clearPlayCoins() {
-            currentPlayCoins = [];
-            renderPlayCoinsList();
-            updateLiveCalculation();
-        }
-
-        function openEditPlayModal(index) {
-            editingPlayIndex = index;
-            document.getElementById('editPlayModalTitle').textContent = `${index + 1}回目の素コインを修正`;
-            document.getElementById('editPlayCoinInput').value = currentPlayCoins[index];
-            const modal = document.getElementById('editPlayModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            document.getElementById('editPlayCoinInput').focus();
-        }
-
-        function closeEditPlayModal() {
-            editingPlayIndex = -1;
-            const modal = document.getElementById('editPlayModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function saveEditedPlayCoin() {
-            if (editingPlayIndex < 0) return;
-            const val = parseInt(document.getElementById('editPlayCoinInput').value, 10);
-            if (isNaN(val) || val < 0) {
-                showToast('正しい数値を入力してください', 'error');
-                return;
-            }
-            currentPlayCoins[editingPlayIndex] = val;
-            closeEditPlayModal();
-            renderPlayCoinsList();
-            updateLiveCalculation();
-        }
-
-        function renderPlayCoinsList() {
-            const container = document.getElementById('playCoinsListContainer');
-            const clearBtn = document.getElementById('clearPlaysBtn');
-            document.getElementById('inlinePlayCount').textContent = currentPlayCoins.length;
-
-            if (currentPlayCoins.length === 0) {
-                clearBtn.classList.add('hidden');
-                container.innerHTML = '<span class="text-xs text-slate-400 self-center mx-auto py-1">まだ素コインが追加されていません</span>';
-                return;
-            }
-
-            clearBtn.classList.remove('hidden');
-            container.innerHTML = currentPlayCoins.map((coin, idx) => `
-                <div class="inline-flex items-center bg-amber-100 border border-amber-300 text-amber-950 rounded-xl overflow-hidden shadow-xs">
-                    <button type="button" onclick="openEditPlayModal(${idx})" class="px-2.5 py-1 text-xs font-extrabold hover:bg-amber-200/80 transition flex items-center gap-1" title="タップして修正">
-                        <span class="text-[10px] text-amber-700 font-bold">${idx + 1}回目:</span>
-                        <span>${coin.toLocaleString()}</span>
-                    </button>
-                    <button type="button" onclick="removePlayCoin(${idx})" class="px-2 py-1 text-amber-700 hover:bg-rose-500 hover:text-white transition text-xs font-black border-l border-amber-300" title="削除">
-                        ×
-                    </button>
-                </div>
-            `).join('');
-        }
-
-        // ==========================================
-        // リアルタイム計算ロジック
-        // ==========================================
-        function updateItemLabelsAndCalc() {
-            const isSale = document.getElementById('itemSaleToggle').checked;
-            const checkboxes = document.querySelectorAll('#itemCheckboxesContainer input[type="checkbox"]');
-            checkboxes.forEach(cb => {
-                const price = isSale ? Number(cb.dataset.sale) : Number(cb.dataset.normal);
-                const labelEl = cb.parentElement.querySelector('.item-price-label');
-                if (labelEl) {
-                    labelEl.textContent = price.toLocaleString();
-                }
-            });
-            updateLiveCalculation();
-        }
-
-        function calculateSessionMetrics() {
-            const playCount = currentPlayCoins.length;
-            const totalBaseCoins = currentPlayCoins.reduce((sum, c) => sum + c, 0);
-            const avgBaseCoins = playCount > 0 ? Math.round(totalBaseCoins / playCount) : 0;
-
-            const mins = Math.max(0, parseInt(document.getElementById('durationMinInput').value, 10) || 0);
-            const secs = Math.max(0, parseInt(document.getElementById('durationSecInput').value, 10) || 0);
-            const totalSeconds = (mins * 60) + secs;
-
-            const isSale = document.getElementById('itemSaleToggle').checked;
-            const checkboxes = document.querySelectorAll('#itemCheckboxesContainer input[type="checkbox"]');
-            const selectedItems = [];
-            let unitItemCost = 0;
-
-            checkboxes.forEach(cb => {
-                if (cb.checked) {
-                    selectedItems.push(cb.dataset.name);
-                    unitItemCost += isSale ? Number(cb.dataset.sale) : Number(cb.dataset.normal);
-                }
-            });
-
-            const totalItemCost = unitItemCost * playCount;
-
-            // 利益（一律1.3倍計算：Math.round(総コイン × 1.3) − 消費コイン）
-            const gross13Coins = Math.round(totalBaseCoins * 1.3);
-            const netProfit = gross13Coins - totalItemCost;
-
-            // 1分効率（利益 ÷ 秒数 × 60）と 1秒効率（利益 ÷ 秒数）
-            const cpm = (totalSeconds > 0 && playCount > 0) ? Math.round((netProfit / totalSeconds) * 60) : 0;
-            const cps = (totalSeconds > 0 && playCount > 0) ? (netProfit / totalSeconds) : 0;
-
-            return {
-                playCount,
-                totalBaseCoins,
-                avgBaseCoins,
-                totalSeconds,
-                selectedItems,
-                isSale,
-                unitItemCost,
-                totalItemCost,
-                gross13Coins,
-                netProfit,
-                cpm,
-                cps
-            };
-        }
-
-        function updateLiveCalculation() {
-            const m = calculateSessionMetrics();
-
-            document.getElementById('previewTotalSeconds').textContent = m.totalSeconds.toLocaleString();
-            const avgSecEl = document.getElementById('previewAvgSecPerPlay');
-            if (m.playCount > 0 && m.totalSeconds > 0) {
-                avgSecEl.textContent = `(1回平均 ${(m.totalSeconds / m.playCount).toFixed(1)}秒)`;
-            } else {
-                avgSecEl.textContent = '';
-            }
-
-            document.getElementById('prevPlayCount').textContent = m.playCount.toLocaleString();
-            document.getElementById('prevTotalCoins').textContent = m.totalBaseCoins.toLocaleString();
-            document.getElementById('prevAvgCoins').textContent = m.avgBaseCoins.toLocaleString();
-            document.getElementById('prevCostCoins').textContent = m.totalItemCost.toLocaleString();
-            document.getElementById('prevUnitCost').textContent = m.unitItemCost.toLocaleString();
-            document.getElementById('prevCostCount').textContent = m.playCount.toLocaleString();
-            document.getElementById('prevGross13').textContent = m.gross13Coins.toLocaleString();
-
-            const profitEl = document.getElementById('prevProfit');
-            profitEl.textContent = (m.netProfit >= 0 ? '+' : '') + m.netProfit.toLocaleString();
-            profitEl.className = `text-lg sm:text-xl font-black ${m.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-
-            document.getElementById('prevCpm').textContent = m.cpm.toLocaleString();
-            document.getElementById('prevCps').textContent = m.cps.toFixed(1);
-        }
-
-        function confirmResetSession() {
-            if (currentPlayCoins.length === 0 && !document.getElementById('tsumNameInput').value) {
-                resetSessionInputs();
-                return;
-            }
-            showConfirmModal(
-                '入力内容のリセット',
-                '現在入力中の素コインリスト・時間をクリアしますか？',
-                () => {
-                    resetSessionInputs();
-                    showToast('入力内容をリセットしました');
-                }
-            );
-        }
-
-        function resetSessionInputs() {
-            currentPlayCoins = [];
-            document.getElementById('singleCoinInput').value = '';
-            document.getElementById('durationMinInput').value = '';
-            document.getElementById('durationSecInput').value = '';
-            renderPlayCoinsList();
-            updateLiveCalculation();
-        }
-
-        // ==========================================
-        // キロク室への保存・削除
-        // ==========================================
-        function saveCurrentSessionToRoom() {
-            const tsumName = document.getElementById('tsumNameInput').value.trim();
-            const skillLevel = document.getElementById('skillLevelInput').value;
-            const m = calculateSessionMetrics();
-
-            if (!tsumName) {
-                showToast('ツム名を入力してください', 'error');
-                document.getElementById('tsumNameInput').focus();
-                return;
-            }
-            if (m.playCount === 0) {
-                showToast('素コインを1回以上追加してください', 'error');
-                document.getElementById('singleCoinInput').focus();
-                return;
-            }
-            if (m.totalSeconds <= 0) {
-                showToast('所要時間（分または秒）を入力してください', 'error');
-                document.getElementById('durationMinInput').focus();
-                return;
-            }
-
-            const record = {
-                id: 'rec-' + Date.now(),
-                timestamp: new Date().toISOString(),
-                tsumName,
-                skillLevel,
-                playCoins: [...currentPlayCoins],
-                playCount: m.playCount,
-                totalSeconds: m.totalSeconds,
-                totalBaseCoins: m.totalBaseCoins,
-                avgBaseCoins: m.avgBaseCoins,
-                items: m.selectedItems,
-                isSale: m.isSale,
-                totalItemCost: m.totalItemCost,
-                gross13Coins: m.gross13Coins,
-                netProfit: m.netProfit,
-                cpm: m.cpm
-            };
-
-            savedRecords.unshift(record);
-            persistRecords();
-            resetSessionInputs();
-            renderRoomView();
-
-            showToast(`「${tsumName}」(${m.playCount}回分) をキロク室へ保存しました！`);
-        }
-
-        function deleteRecord(id) {
-            showConfirmModal(
-                '記録の削除',
-                'この記録をキロク室から削除しますか？',
-                () => {
-                    savedRecords = savedRecords.filter(r => r.id !== id);
-                    persistRecords();
-                    renderRoomView();
-                    showToast('記録を削除しました');
-                }
-            );
-        }
-
-        function confirmClearAll() {
-            if (savedRecords.length === 0) return;
-            showConfirmModal(
-                'キロク室の全削除',
-                '保存されているすべての記録を削除します。よろしいですか？',
-                () => {
-                    savedRecords = [];
-                    persistRecords();
-                    renderRoomView();
-                    showToast('すべての記録を削除しました');
-                }
-            );
-        }
-
-        // ==========================================
-        // キロク室の描画（通算ランキング＆ログカード）
-        // ==========================================
-        function renderRoomView() {
-            document.getElementById('headerSavedCount').textContent = `保存済: ${savedRecords.length}件`;
-            document.getElementById('tabRoomBadge').textContent = savedRecords.length;
-
-            updateTsumDatalistAndFilter();
-            renderSummaryTable();
-            renderHistoryCards();
-        }
-
-        function updateTsumDatalistAndFilter() {
-            const uniqueTsums = [...new Set(savedRecords.map(r => r.tsumName))];
-
-            const datalist = document.getElementById('pastTsumList');
-            datalist.innerHTML = uniqueTsums.map(name => `<option value="${escapeHtml(name)}">`).join('');
-
-            const filterSelect = document.getElementById('filterTsumSelect');
-            const currentFilter = filterSelect.value;
-            filterSelect.innerHTML = '<option value="ALL">すべてのツム</option>';
-            uniqueTsums.forEach(name => {
-                const opt = document.createElement('option');
-                opt.value = name;
-                opt.textContent = name;
-                filterSelect.appendChild(opt);
-            });
-            filterSelect.value = uniqueTsums.includes(currentFilter) ? currentFilter : 'ALL';
-        }
-
-        function renderSummaryTable() {
-            const tbody = document.getElementById('summaryTableBody');
-            const emptyMsg = document.getElementById('emptySummaryMessage');
-
-            if (savedRecords.length === 0) {
-                tbody.innerHTML = '';
-                emptyMsg.classList.remove('hidden');
-                return;
-            }
-            emptyMsg.classList.add('hidden');
-
-            const map = {};
-            savedRecords.forEach(r => {
-                const key = `${r.tsumName}__${r.skillLevel}`;
-                if (!map[key]) {
-                    map[key] = {
-                        tsumName: r.tsumName,
-                        skillLevel: r.skillLevel,
-                        totalPlays: 0,
-                        totalSeconds: 0,
-                        totalBaseCoins: 0,
-                        totalProfit: 0
-                    };
-                }
-                map[key].totalPlays += r.playCount;
-                map[key].totalSeconds += r.totalSeconds;
-                map[key].totalBaseCoins += r.totalBaseCoins;
-                map[key].totalProfit += r.netProfit;
-            });
-
-            const list = Object.values(map).map(item => {
-                const avgBase = item.totalPlays > 0 ? Math.round(item.totalBaseCoins / item.totalPlays) : 0;
-                const avgCpm = item.totalSeconds > 0 ? Math.round((item.totalProfit / item.totalSeconds) * 60) : 0;
-                return { ...item, avgBase, avgCpm };
-            }).sort((a, b) => b.avgCpm - a.avgCpm);
-
-            tbody.innerHTML = list.map((s, idx) => {
-                const rankBadge = idx === 0
-                    ? 'bg-amber-400 text-amber-950'
-                    : (idx === 1 ? 'bg-slate-300 text-slate-800' : (idx === 2 ? 'bg-amber-700/20 text-amber-900' : 'bg-slate-100 text-slate-600'));
-                const skillTag = s.skillLevel && s.skillLevel !== '未設定'
-                    ? `<span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded">${escapeHtml(s.skillLevel)}</span>`
-                    : '';
-
-                return `
-                    <tr class="hover:bg-slate-50 transition whitespace-nowrap">
-                        <td class="py-2.5 px-3">
-                            <div class="flex items-center gap-1.5">
-                                <span class="w-5 h-5 rounded-full inline-flex items-center justify-center text-[11px] font-black ${rankBadge}">${idx + 1}</span>
-                                <span class="font-extrabold text-slate-800">${escapeHtml(s.tsumName)}</span>
-                                ${skillTag}
-                            </div>
-                        </td>
-                        <td class="py-2.5 px-2.5 text-right font-bold text-slate-700">${s.totalPlays.toLocaleString()}回</td>
-                        <td class="py-2.5 px-2.5 text-right font-extrabold text-amber-600">${s.avgBase.toLocaleString()}</td>
-                        <td class="py-2.5 px-2.5 text-right font-extrabold ${s.totalProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
-                            ${s.totalProfit >= 0 ? '+' : ''}${s.totalProfit.toLocaleString()}
-                        </td>
-                        <td class="py-2.5 px-3 text-right">
-                            <span class="font-black text-indigo-700 text-sm sm:text-base">${s.avgCpm.toLocaleString()}</span>
-                            <span class="text-[10px] text-slate-400">枚/分</span>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        function renderHistoryCards() {
-            const container = document.getElementById('historyCardsContainer');
-            const emptyMsg = document.getElementById('emptyHistoryMessage');
-            const filterVal = document.getElementById('filterTsumSelect').value;
-
-            const filtered = filterVal === 'ALL'
-                ? savedRecords
-                : savedRecords.filter(r => r.tsumName === filterVal);
-
-            document.getElementById('historyCountBadge').textContent = `${filtered.length}件`;
-
-            if (filtered.length === 0) {
-                container.innerHTML = '';
-                emptyMsg.classList.remove('hidden');
-                return;
-            }
-            emptyMsg.classList.add('hidden');
-
-            container.innerHTML = filtered.map(r => {
-                const d = new Date(r.timestamp);
-                const dateStr = `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-                const mins = Math.floor(r.totalSeconds / 60);
-                const secs = String(r.totalSeconds % 60).padStart(2, '0');
-                const itemsText = r.items && r.items.length > 0 ? r.items.join(', ') : 'ノーアイテム';
-                const saleTag = r.isSale ? '<span class="text-[10px] text-rose-600 font-bold ml-1">(セール)</span>' : '';
-                const skillTag = r.skillLevel && r.skillLevel !== '未設定'
-                    ? `<span class="text-[10px] font-bold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-md">${escapeHtml(r.skillLevel)}</span>`
-                    : '';
-
-                const playBreakdownHtml = (r.playCoins && r.playCoins.length > 0)
-                    ? r.playCoins.map((c, i) => `<span class="inline-block bg-slate-100 text-slate-700 text-[11px] font-bold px-2 py-0.5 rounded-md">${i + 1}回: ${c.toLocaleString()}</span>`).join(' ')
-                    : '';
-
-                return `
-                    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs hover:border-indigo-200 transition">
-                        <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
-                            <div>
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="text-base font-black text-slate-800">${escapeHtml(r.tsumName)}</span>
-                                    ${skillTag}
-                                    <span class="text-xs font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-md">${r.playCount}回プレイ</span>
-                                </div>
-                                <div class="text-[11px] text-slate-400 mt-1">
-                                    ${dateStr} ・ 時間 ${mins}分${secs}秒 (${r.totalSeconds}秒) ・ [${escapeHtml(itemsText)}]${saleTag}
-                                </div>
-                            </div>
-                            <button type="button" onclick="deleteRecord('${r.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition shrink-0" title="削除">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                            </button>
-                        </div>
-
-                        <!-- 主要指標グリッド -->
-                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-3 text-center">
-                            <div class="bg-slate-50 rounded-xl p-2">
-                                <div class="text-[10px] text-slate-500 font-bold">総コイン</div>
-                                <div class="text-sm font-black text-slate-800">${r.totalBaseCoins.toLocaleString()}</div>
-                            </div>
-                            <div class="bg-slate-50 rounded-xl p-2">
-                                <div class="text-[10px] text-slate-500 font-bold">平均素コイン</div>
-                                <div class="text-sm font-black text-amber-600">${r.avgBaseCoins.toLocaleString()}</div>
-                            </div>
-                            <div class="bg-slate-50 rounded-xl p-2">
-                                <div class="text-[10px] text-slate-500 font-bold">消費コイン</div>
-                                <div class="text-sm font-bold text-rose-600">-${r.totalItemCost.toLocaleString()}</div>
-                            </div>
-                            <div class="bg-slate-50 rounded-xl p-2">
-                                <div class="text-[10px] text-slate-500 font-bold">利益 (1.3倍)</div>
-                                <div class="text-sm font-black ${r.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
-                                    ${r.netProfit >= 0 ? '+' : ''}${r.netProfit.toLocaleString()}
-                                </div>
-                            </div>
-                            <div class="col-span-2 sm:col-span-1 bg-indigo-50 rounded-xl p-2 border border-indigo-100">
-                                <div class="text-[10px] text-indigo-700 font-extrabold">1分効率</div>
-                                <div class="text-base font-black text-indigo-700">${r.cpm.toLocaleString()}<span class="text-[10px] font-bold ml-0.5">枚/分</span></div>
-                            </div>
-                        </div>
-
-                        <!-- 各プレイ内訳 -->
-                        ${playBreakdownHtml ? `
-                            <div class="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center gap-1">
-                                <span class="text-[10px] font-bold text-slate-400 mr-1">内訳:</span>
-                                ${playBreakdownHtml}
-                            </div>
-                        ` : ''}
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // ==========================================
-        // CSV エクスポート & インポート
-        // ==========================================
-        function exportCSV() {
-            if (savedRecords.length === 0) {
-                showToast('出力する記録がありません', 'error');
-                return;
-            }
-            const headers = ['ID', '日時', 'ツム名', 'スキル', 'プレイ回数', '総秒数', '総コイン', '平均素コイン', '使用アイテム', 'セール適用', '消費コイン', '利益(1.3倍)', '1分効率', '各回素コイン内訳'];
-            const rows = savedRecords.map(r => [
-                r.id,
-                r.timestamp,
-                `"${r.tsumName.replace(/"/g, '""')}"`,
-                r.skillLevel,
-                r.playCount,
-                r.totalSeconds,
-                r.totalBaseCoins,
-                r.avgBaseCoins,
-                `"${(r.items || []).join(' ')}"`,
-                r.isSale ? '1' : '0',
-                r.totalItemCost,
-                r.netProfit,
-                r.cpm,
-                `"${(r.playCoins || []).join('/')}"`
-            ].join(','));
-
-            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `tsum_kiroku_${new Date().toISOString().slice(0, 10)}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('CSVファイルを出力しました');
-        }
-
-        function importCSV(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function (e) {
-                try {
-                    const text = e.target.result;
-                    const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
-                    if (lines.length <= 1) throw new Error('データが空です');
-
-                    let count = 0;
-                    for (let i = 1; i < lines.length; i++) {
-                        const cols = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g);
-                        if (!cols || cols.length < 12) continue;
-
-                        const clean = (s) => s ? s.replace(/^"|"$/g, '').replace(/""/g, '"') : '';
-                        const playCount = parseInt(cols[4], 10) || 1;
-                        const totalSeconds = parseInt(cols[5], 10) || 60;
-                        const totalBaseCoins = parseInt(cols[6], 10) || 0;
-                        const avgBaseCoins = parseInt(cols[7], 10) || Math.round(totalBaseCoins / playCount);
-                        const totalItemCost = parseInt(cols[10], 10) || 0;
-                        const gross13Coins = Math.round(totalBaseCoins * 1.3);
-                        const netProfit = gross13Coins - totalItemCost;
-                        const cpm = totalSeconds > 0 ? Math.round((netProfit / totalSeconds) * 60) : 0;
-                        const playCoinsRaw = cols[13] ? clean(cols[13]) : '';
-                        const playCoins = playCoinsRaw ? playCoinsRaw.split('/').map(n => parseInt(n, 10) || 0) : [];
-
-                        savedRecords.unshift({
-                            id: 'imp-' + Date.now() + '-' + i,
-                            timestamp: clean(cols[1]) || new Date().toISOString(),
-                            tsumName: clean(cols[2]) || '不明なツム',
-                            skillLevel: clean(cols[3]) || '未設定',
-                            playCoins,
-                            playCount,
-                            totalSeconds,
-                            totalBaseCoins,
-                            avgBaseCoins,
-                            items: clean(cols[8]) ? clean(cols[8]).split(' ') : [],
-                            isSale: clean(cols[9]) === '1',
-                            totalItemCost,
-                            gross13Coins,
-                            netProfit,
-                            cpm
-                        });
-                        count++;
-                    }
-
-                    persistRecords();
-                    renderRoomView();
-                    showToast(`${count}件の記録を読み込みました！`);
-                } catch (err) {
-                    showToast('CSVの読み込みに失敗しました', 'error');
-                }
-                event.target.value = '';
-            };
-            reader.readAsText(file);
-        }
-
-        // ==========================================
-        // UIユーティリティ
-        // ==========================================
-        function escapeHtml(str) {
-            if (!str) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toastContainer');
-            const toast = document.createElement('div');
-            const bgClass = type === 'error' ? 'bg-rose-600' : 'bg-slate-800';
-            toast.className = `${bgClass} text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0`;
-            toast.innerHTML = `
-                <span class="w-2 h-2 rounded-full ${type === 'error' ? 'bg-rose-300' : 'bg-amber-400'}"></span>
-                <span>${escapeHtml(message)}</span>
-            `;
-            container.appendChild(toast);
-
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 2800);
-        }
-
-        function showConfirmModal(title, message, onConfirm) {
-            const modal = document.getElementById('confirmModal');
-            document.getElementById('modalTitle').textContent = title;
-            document.getElementById('modalMessage').textContent = message;
-
-            const cancelBtn = document.getElementById('modalCancelBtn');
-            const confirmBtn = document.getElementById('modalConfirmBtn');
-
-            const close = () => {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            };
-
-            cancelBtn.onclick = close;
-            confirmBtn.onclick = () => {
-                close();
-                onConfirm();
-            };
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-    </script>
+      };
+      reader.readAsText(file);
+      fileInput.value = "";
+    });
+
+    // 初期化
+    updateDatalist();
+    recalculate();
+  </script>
 </body>
 </html>
