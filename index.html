@@ -537,6 +537,7 @@
           <div class="toolbar">
             <button type="button" class="btn btn-sub" id="export-csv-btn">CSV保存</button>
             <button type="button" class="btn btn-sub" id="import-csv-btn">CSV読込</button>
+            <button type="button" class="btn btn-danger" id="reset-all-records-btn">全記録リセット</button>
             <input type="file" id="import-file-input" accept=".csv,text/csv" style="display:none;" />
           </div>
         </h2>
@@ -818,6 +819,15 @@
       renderRecords();
       updateDatalist();
     };
+
+    document.getElementById("reset-all-records-btn").addEventListener("click", () => {
+      if (records.length === 0) return;
+      if (!confirm("キロク室の記録をすべて削除して初期化しますか？（必要なら先にCSV保存してください）")) return;
+      records = [];
+      localStorage.removeItem(STORAGE_KEY);
+      renderRecords();
+      updateDatalist();
+    });
 
     // CSV エクスポート / インポート
     function escapeCsv(val) {
