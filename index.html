@@ -424,6 +424,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 10px;
     }
@@ -433,11 +434,44 @@
       font-weight: 900;
     }
 
+    .group-edit-box {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .group-edit-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .group-edit-row input[type="text"] {
+      flex: 1 1 160px;
+      padding: 7px 10px;
+      font-size: 0.9rem;
+    }
+
+    .group-edit-row select {
+      width: auto;
+      padding: 7px 10px;
+      font-size: 0.9rem;
+    }
+
     .detail-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       margin-bottom: 12px;
+    }
+
+    @media (max-width: 480px) {
+      .detail-grid {
+        grid-template-columns: 1fr;
+      }
     }
 
     .detail-item {
@@ -472,16 +506,103 @@
     }
 
     .detail-session {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+    }
+
+    .detail-session-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
-      background: #fff;
-      border: 1px solid #e2e8f0;
+    }
+
+    .edit-form-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #cbd5e1;
+    }
+
+    .edit-mini-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 480px) {
+      .edit-mini-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .edit-mini-grid input,
+    .edit-mini-grid select {
+      padding: 7px 9px;
+      font-size: 0.88rem;
+    }
+
+    .edit-items-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .edit-item-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
       border-radius: 8px;
-      padding: 7px 10px;
-      margin-bottom: 6px;
-      font-size: 0.8rem;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .edit-plays-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin: 8px 0;
+    }
+
+    .edit-play-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .edit-play-tag .num {
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+
+    .edit-play-tag .val {
+      cursor: pointer;
+      text-decoration: underline dotted;
+    }
+
+    .edit-play-tag button {
+      border: none;
+      background: none;
+      color: var(--red);
+      font-weight: 900;
+      cursor: pointer;
+      padding: 0 2px;
     }
 
     .log-card {
@@ -646,7 +767,7 @@
       <!-- キロク室画面 -->
       <div id="panel-record" class="panel">
         <h2>
-          <span>ツム別通算集計（タップで詳細・削除）</span>
+          <span>ツム別通算集計（タップで詳細・編集・削除）</span>
           <div class="toolbar">
             <button type="button" class="btn btn-sub" id="export-csv-btn">CSV保存</button>
             <button type="button" class="btn btn-sub" id="import-csv-btn">CSV読込</button>
@@ -665,9 +786,20 @@
 
   <script>
     const STORAGE_KEY = "tsum_efficiency_records_v4";
+    const ITEM_DEFS = [
+      { name: "5→4", cost: 1800, isCoin: false },
+      { name: "+Coin", cost: 500, isCoin: true },
+      { name: "+Bubble", cost: 1500, isCoin: false },
+      { name: "+Time", cost: 1000, isCoin: false },
+      { name: "+Score", cost: 500, isCoin: false },
+      { name: "+Exp", cost: 500, isCoin: false }
+    ];
+
     let plays = [];
     let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
     let selectedSummaryKey = null;
+    let editingRecordId = null;
+    let draftEdit = null;
 
     // タブ切替
     document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -787,27 +919,45 @@
       return names.length ? names.join(" / ") : "ノーアイテム";
     }
 
-    function recalculate() {
-      const count = plays.length;
-      const totalCoin = plays.reduce((a, b) => a + b, 0);
+    function computeStatsFromInputs(playList, totalSeconds, selectedItemNames, isSale) {
+      const count = playList.length;
+      const totalCoin = playList.reduce((a, b) => a + b, 0);
       const avgCoin = count > 0 ? Math.round(totalCoin / count) : 0;
-      const totalCost = getItemCostPerPlay() * count;
-      const multiplier = getCoinMultiplier();
-      const profit = Math.round(totalCoin * multiplier) - totalCost;
 
+      const hasCoin = selectedItemNames.includes("+Coin");
+      const multiplier = hasCoin ? 1.3 : 1;
+
+      let costPerPlay = 0;
+      ITEM_DEFS.forEach((def) => {
+        if (selectedItemNames.includes(def.name)) {
+          let c = def.cost;
+          if (isSale) c = Math.round(c * 0.7);
+          costPerPlay += c;
+        }
+      });
+
+      const totalCost = costPerPlay * count;
+      const profit = Math.round(totalCoin * multiplier) - totalCost;
+      const perMin = totalSeconds > 0 ? Math.round((profit / totalSeconds) * 60) : 0;
+
+      return { count, totalCoin, avgCoin, totalCost, multiplier, profit, totalSeconds, perMin };
+    }
+
+    function recalculate() {
       const min = parseInt(document.getElementById("time-min").value, 10) || 0;
       const sec = parseInt(document.getElementById("time-sec").value, 10) || 0;
       const totalSeconds = min * 60 + sec;
-      const perMin = totalSeconds > 0 ? Math.round((profit / totalSeconds) * 60) : 0;
+      const isSale = document.getElementById("sale-check").checked;
+      const stats = computeStatsFromInputs(plays, totalSeconds, getSelectedItemNames(), isSale);
 
-      document.getElementById("res-profit-label").textContent = `利益（${multiplier}倍計算）`;
-      document.getElementById("res-total").textContent = totalCoin.toLocaleString();
-      document.getElementById("res-avg").textContent = avgCoin.toLocaleString();
-      document.getElementById("res-cost").textContent = totalCost.toLocaleString();
-      document.getElementById("res-profit").textContent = profit.toLocaleString();
-      document.getElementById("res-efficiency").textContent = `${perMin.toLocaleString()} コイン/分`;
+      document.getElementById("res-profit-label").textContent = `利益（${stats.multiplier}倍計算）`;
+      document.getElementById("res-total").textContent = stats.totalCoin.toLocaleString();
+      document.getElementById("res-avg").textContent = stats.avgCoin.toLocaleString();
+      document.getElementById("res-cost").textContent = stats.totalCost.toLocaleString();
+      document.getElementById("res-profit").textContent = stats.profit.toLocaleString();
+      document.getElementById("res-efficiency").textContent = `${stats.perMin.toLocaleString()} コイン/分`;
 
-      return { count, totalCoin, avgCoin, totalCost, multiplier, profit, totalSeconds, perMin };
+      return stats;
     }
 
     function saveRecords() {
@@ -862,12 +1012,27 @@
       return `${m}分${s}秒`;
     }
 
+    function parseItemsToFlags(itemsStr) {
+      const raw = String(itemsStr || "");
+      const selected = ITEM_DEFS.filter((d) => raw.includes(d.name)).map((d) => d.name);
+      const isSale = raw.includes("30%OFF");
+      return { selected, isSale };
+    }
+
+    function buildItemsString(selectedNames, isSale) {
+      const names = ITEM_DEFS.map((d) => d.name).filter((n) => selectedNames.includes(n));
+      if (isSale && names.length > 0) names.push("セール30%OFF");
+      return names.length ? names.join(" / ") : "ノーアイテム";
+    }
+
     function renderRecords() {
       const summaryEl = document.getElementById("summary-container");
       const logsEl = document.getElementById("logs-container");
 
       if (records.length === 0) {
         selectedSummaryKey = null;
+        editingRecordId = null;
+        draftEdit = null;
         summaryEl.innerHTML = `<div class="empty-msg">まだ記録がありません</div>`;
         logsEl.innerHTML = "";
         return;
@@ -920,12 +1085,24 @@
       const detailHtml = activeDetail ? `
         <div class="detail-box">
           <div class="detail-header">
-            <div class="detail-title">詳細：${activeDetail.key}</div>
+            <div class="detail-title">詳細・編集：${activeDetail.key}</div>
             <div style="display:flex; gap:6px;">
               <button type="button" class="btn btn-danger" onclick="deleteSummaryGroup('${encodeURIComponent(activeDetail.key)}')">このツムの記録を削除</button>
               <button type="button" class="btn btn-sub" onclick="closeSummaryDetail()">閉じる</button>
             </div>
           </div>
+
+          <div class="group-edit-box">
+            <div class="detail-sub-title">ツム名・スキル一括変更（このグループの全${relatedLogs.length}件に反映）</div>
+            <div class="group-edit-row">
+              <input type="text" id="group-edit-name" value="${activeDetail.tsumName.replace(/"/g, "&quot;")}" placeholder="ツム名" />
+              <select id="group-edit-skill">
+                ${["SL6", "SL5", "SL4", "SL3", "SL2", "SL1"].map((lv) => `<option value="${lv}" ${activeDetail.skill === lv ? "selected" : ""}>${lv}</option>`).join("")}
+              </select>
+              <button type="button" class="btn btn-primary" style="padding:7px 12px; font-size:0.85rem;" onclick="applyGroupEdit('${encodeURIComponent(activeDetail.key)}')">変更を適用</button>
+            </div>
+          </div>
+
           <div class="detail-grid">
             <div class="detail-item">
               <div class="k">通算プレイ回数 / 記録数</div>
@@ -952,16 +1129,10 @@
               <div class="v" style="font-size:0.85rem;">${activeDetail.items.join("、") || "ノーアイテム"}</div>
             </div>
           </div>
+
           <div class="detail-sub-list">
-            <div class="detail-sub-title">該当する保存履歴（${relatedLogs.length}件）</div>
-            ${relatedLogs.map((r) => `
-              <div class="detail-session">
-                <div>
-                  <strong>${r.date}</strong> ／ ${r.count}回 ／ ${formatDuration(r.totalSeconds)} ／ 効率 ${r.perMin.toLocaleString()}/分
-                </div>
-                <button type="button" class="btn btn-danger" onclick="deleteRecord(${r.id})">削除</button>
-              </div>
-            `).join("")}
+            <div class="detail-sub-title">該当する保存履歴（${relatedLogs.length}件・各回編集可）</div>
+            ${relatedLogs.map((r) => renderSessionItem(r)).join("")}
           </div>
         </div>
       ` : "";
@@ -999,7 +1170,10 @@
           <div class="log-card">
             <div class="log-header">
               <span>${r.tsumName} (${r.skill})</span>
-              <button type="button" class="btn btn-danger" onclick="deleteRecord(${r.id})">削除</button>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-sub" onclick="startEditRecord(${r.id}, '${encodeURIComponent(`${r.tsumName} (${r.skill})`)}')">編集</button>
+                <button type="button" class="btn btn-danger" onclick="deleteRecord(${r.id})">削除</button>
+              </div>
             </div>
             <div class="log-meta">${r.date} ／ ${r.count}回 ／ ${formatDuration(r.totalSeconds)} ／ ${r.items}（${mult}倍）</div>
             <div class="log-stats">
@@ -1008,20 +1182,267 @@
               <span>利益: ${r.profit.toLocaleString()}</span>
               <span style="color:#15803d;">効率: ${r.perMin.toLocaleString()}/分</span>
             </div>
-            <div class="log-coins-list">内訳: ${r.plays.map((c) => c.toLocaleString()).join(" → ")}</div>
+            <div class="log-coins-list">内訳: ${(r.plays || []).map((c) => c.toLocaleString()).join(" → ")}</div>
           </div>
         `;
       }).join("");
     }
 
+    function renderSessionItem(r) {
+      const isEditing = editingRecordId === r.id && draftEdit;
+      if (!isEditing) {
+        return `
+          <div class="detail-session">
+            <div>
+              <strong>${r.date}</strong> ／ ${r.count}回 ／ ${formatDuration(r.totalSeconds)} ／ 効率 ${r.perMin.toLocaleString()}/分<br/>
+              <span style="color:var(--muted); font-size:0.75rem;">${r.items}（${r.multiplier ?? 1.3}倍）</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-sub" onclick="startEditRecord(${r.id})">編集</button>
+              <button type="button" class="btn btn-danger" onclick="deleteRecord(${r.id})">削除</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const d = draftEdit;
+      const m = Math.floor(d.totalSeconds / 60);
+      const s = d.totalSeconds % 60;
+      const preview = computeStatsFromInputs(d.plays, d.totalSeconds, buildItemsString(d.selectedItems, d.isSale), d.isSale);
+
+      return `
+        <div class="detail-session">
+          <div class="detail-session-top">
+            <strong>編集中：${r.date}</strong>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-primary" style="padding:5px 10px; font-size:0.78rem;" onclick="saveEditRecord(${r.id})">保存</button>
+              <button type="button" class="btn btn-sub" style="padding:5px 10px; font-size:0.78rem;" onclick="cancelEditRecord()">中止</button>
+            </div>
+          </div>
+          <div class="edit-form-box">
+            <div class="edit-mini-grid">
+              <div>
+                <label style="font-size:0.74rem;">ツム名</label>
+                <input type="text" id="edit-tsum-name" value="${d.tsumName.replace(/"/g, "&quot;")}" oninput="updateDraftMeta()" />
+              </div>
+              <div>
+                <label style="font-size:0.74rem;">スキル</label>
+                <select id="edit-skill-lv" onchange="updateDraftMeta()">
+                  ${["SL6", "SL5", "SL4", "SL3", "SL2", "SL1"].map((lv) => `<option value="${lv}" ${d.skill === lv ? "selected" : ""}>${lv}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+
+            <div class="edit-mini-grid">
+              <div>
+                <label style="font-size:0.74rem;">所要時間（分・秒）</label>
+                <div class="time-inputs">
+                  <input type="number" id="edit-min" min="0" value="${m}" oninput="updateDraftTime()" />
+                  <span>分</span>
+                  <input type="number" id="edit-sec" min="0" max="59" value="${s}" oninput="updateDraftTime()" />
+                  <span>秒</span>
+                </div>
+              </div>
+              <div>
+                <label style="font-size:0.74rem;">セール割引</label>
+                <label class="sale-toggle" style="margin-top:4px;">
+                  <input type="checkbox" id="edit-sale" ${d.isSale ? "checked" : ""} onchange="updateDraftSale()" />
+                  30%OFF適用
+                </label>
+              </div>
+            </div>
+
+            <label style="font-size:0.74rem;">使用アイテム</label>
+            <div class="edit-items-wrap">
+              ${ITEM_DEFS.map((def) => {
+                const checked = d.selectedItems.includes(def.name) ? "checked" : "";
+                return `
+                  <label class="edit-item-label">
+                    <input type="checkbox" ${checked} onchange="toggleDraftItem('${def.name}', this.checked)" />
+                    <span>${def.name}</span>
+                  </label>
+                `;
+              }).join("")}
+            </div>
+
+            <label style="font-size:0.74rem;">素コイン内訳（${d.plays.length}回・タップで修正）</label>
+            <div class="coin-add-row">
+              <input type="number" id="edit-add-coin" min="0" placeholder="1回分の素コインを追加" onkeydown="if(event.key==='Enter'){event.preventDefault();addDraftCoin();}" />
+              <button type="button" class="btn btn-primary" style="padding:6px 12px; font-size:0.8rem;" onclick="addDraftCoin()">追加</button>
+            </div>
+            <div class="edit-plays-list">
+              ${d.plays.map((c, idx) => `
+                <div class="edit-play-tag">
+                  <span class="num">#${idx + 1}</span>
+                  <span class="val" onclick="editDraftCoin(${idx})">${c.toLocaleString()}</span>
+                  <button type="button" onclick="removeDraftCoin(${idx})">×</button>
+                </div>
+              `).join("")}
+            </div>
+
+            <div style="font-size:0.78rem; font-weight:800; color:#15803d;">
+              プレビュー：総 ${preview.totalCoin.toLocaleString()} ／ 平均 ${preview.avgCoin.toLocaleString()} ／ 利益 ${preview.profit.toLocaleString()}（${preview.multiplier}倍） ／ 効率 ${preview.perMin.toLocaleString()}/分
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     window.toggleSummaryDetail = function (encodedKey) {
       const key = decodeURIComponent(encodedKey);
       selectedSummaryKey = selectedSummaryKey === key ? null : key;
+      editingRecordId = null;
+      draftEdit = null;
       renderRecords();
     };
 
     window.closeSummaryDetail = function () {
       selectedSummaryKey = null;
+      editingRecordId = null;
+      draftEdit = null;
+      renderRecords();
+    };
+
+    window.applyGroupEdit = function (encodedKey) {
+      const oldKey = decodeURIComponent(encodedKey);
+      const newName = (document.getElementById("group-edit-name")?.value || "").trim() || "名称未設定";
+      const newSkill = document.getElementById("group-edit-skill")?.value || "SL6";
+      const newKey = `${newName} (${newSkill})`;
+
+      records = records.map((r) => {
+        if (`${r.tsumName} (${r.skill})` === oldKey) {
+          return { ...r, tsumName: newName, skill: newSkill };
+        }
+        return r;
+      });
+      selectedSummaryKey = newKey;
+      saveRecords();
+      renderRecords();
+    };
+
+    window.startEditRecord = function (id, encodedGroupKey) {
+      const target = records.find((r) => r.id === id);
+      if (!target) return;
+      if (encodedGroupKey) {
+        selectedSummaryKey = decodeURIComponent(encodedGroupKey);
+      } else {
+        selectedSummaryKey = `${target.tsumName} (${target.skill})`;
+      }
+      const flags = parseItemsToFlags(target.items);
+      editingRecordId = id;
+      draftEdit = {
+        tsumName: target.tsumName,
+        skill: target.skill,
+        totalSeconds: target.totalSeconds || 0,
+        selectedItems: flags.selected,
+        isSale: flags.isSale,
+        plays: [...(target.plays || [])]
+      };
+      renderRecords();
+      const panel = document.getElementById("panel-record");
+      if (panel && !panel.classList.contains("active")) {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === "record"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-record"));
+      }
+    };
+
+    window.cancelEditRecord = function () {
+      editingRecordId = null;
+      draftEdit = null;
+      renderRecords();
+    };
+
+    window.updateDraftMeta = function () {
+      if (!draftEdit) return;
+      draftEdit.tsumName = (document.getElementById("edit-tsum-name")?.value || "").trim() || "名称未設定";
+      draftEdit.skill = document.getElementById("edit-skill-lv")?.value || "SL6";
+    };
+
+    window.updateDraftTime = function () {
+      if (!draftEdit) return;
+      const m = parseInt(document.getElementById("edit-min")?.value, 10) || 0;
+      const s = parseInt(document.getElementById("edit-sec")?.value, 10) || 0;
+      draftEdit.totalSeconds = Math.max(0, m * 60 + s);
+      renderRecords();
+    };
+
+    window.updateDraftSale = function () {
+      if (!draftEdit) return;
+      draftEdit.isSale = !!document.getElementById("edit-sale")?.checked;
+      renderRecords();
+    };
+
+    window.toggleDraftItem = function (itemName, checked) {
+      if (!draftEdit) return;
+      if (checked) {
+        if (!draftEdit.selectedItems.includes(itemName)) draftEdit.selectedItems.push(itemName);
+      } else {
+        draftEdit.selectedItems = draftEdit.selectedItems.filter((n) => n !== itemName);
+      }
+      renderRecords();
+    };
+
+    window.addDraftCoin = function () {
+      if (!draftEdit) return;
+      const input = document.getElementById("edit-add-coin");
+      const val = parseInt(input?.value, 10);
+      if (isNaN(val) || val < 0) return;
+      draftEdit.plays.push(val);
+      renderRecords();
+    };
+
+    window.editDraftCoin = function (idx) {
+      if (!draftEdit) return;
+      const edited = prompt(`${idx + 1}回目の素コインを修正:`, draftEdit.plays[idx]);
+      if (edited === null) return;
+      const num = parseInt(edited, 10);
+      if (!isNaN(num) && num >= 0) {
+        draftEdit.plays[idx] = num;
+        renderRecords();
+      }
+    };
+
+    window.removeDraftCoin = function (idx) {
+      if (!draftEdit) return;
+      draftEdit.plays.splice(idx, 1);
+      renderRecords();
+    };
+
+    window.saveEditRecord = function (id) {
+      if (!draftEdit) return;
+      updateDraftMeta();
+      const m = parseInt(document.getElementById("edit-min")?.value, 10) || 0;
+      const s = parseInt(document.getElementById("edit-sec")?.value, 10) || 0;
+      draftEdit.totalSeconds = Math.max(0, m * 60 + s);
+
+      if (draftEdit.plays.length === 0) {
+        alert("素コインを1回以上残してください。");
+        return;
+      }
+      if (draftEdit.totalSeconds <= 0) {
+        alert("所要時間を1秒以上入力してください。");
+        return;
+      }
+
+      const itemsStr = buildItemsString(draftEdit.selectedItems, draftEdit.isSale);
+      const stats = computeStatsFromInputs(draftEdit.plays, draftEdit.totalSeconds, itemsStr, draftEdit.isSale);
+
+      records = records.map((r) => {
+        if (r.id !== id) return r;
+        return {
+          ...r,
+          tsumName: draftEdit.tsumName,
+          skill: draftEdit.skill,
+          items: itemsStr,
+          plays: [...draftEdit.plays],
+          ...stats
+        };
+      });
+
+      selectedSummaryKey = `${draftEdit.tsumName} (${draftEdit.skill})`;
+      editingRecordId = null;
+      draftEdit = null;
+      saveRecords();
       renderRecords();
     };
 
@@ -1029,7 +1450,11 @@
       const key = decodeURIComponent(encodedKey);
       if (!confirm(`「${key}」の記録をすべて削除しますか？`)) return;
       records = records.filter((r) => `${r.tsumName} (${r.skill})` !== key);
-      if (selectedSummaryKey === key) selectedSummaryKey = null;
+      if (selectedSummaryKey === key) {
+        selectedSummaryKey = null;
+        editingRecordId = null;
+        draftEdit = null;
+      }
       saveRecords();
       renderRecords();
     };
@@ -1037,6 +1462,10 @@
     window.deleteRecord = function (id) {
       if (!confirm("この記録を削除しますか？")) return;
       records = records.filter((r) => r.id !== id);
+      if (editingRecordId === id) {
+        editingRecordId = null;
+        draftEdit = null;
+      }
       saveRecords();
       renderRecords();
     };
@@ -1046,6 +1475,8 @@
       if (!confirm("キロク室の記録をすべて削除して初期化しますか？（必要なら先にCSV保存してください）")) return;
       records = [];
       selectedSummaryKey = null;
+      editingRecordId = null;
+      draftEdit = null;
       localStorage.removeItem(STORAGE_KEY);
       updateDatalist();
       renderRecords();
@@ -1158,6 +1589,8 @@
           });
           records = imported;
           selectedSummaryKey = null;
+          editingRecordId = null;
+          draftEdit = null;
           saveRecords();
           renderRecords();
           alert("CSVデータを読み込みました！");
