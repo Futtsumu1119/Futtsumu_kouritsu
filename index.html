@@ -362,13 +362,126 @@
     .summary-table th,
     .summary-table td {
       border-bottom: 1px solid #cbd5e1;
-      padding: 8px 6px;
+      padding: 9px 6px;
       text-align: right;
     }
 
     .summary-table th:first-child,
     .summary-table td:first-child {
       text-align: left;
+    }
+
+    .summary-row {
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .summary-row:hover {
+      background: #f8fafc;
+    }
+
+    .summary-row.selected {
+      background: var(--accent-soft);
+    }
+
+    .rank-badge {
+      display: inline-block;
+      min-width: 22px;
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+      margin-right: 6px;
+    }
+
+    .summary-row:nth-child(1) .rank-badge {
+      background: #fef08a;
+      color: #854d0e;
+    }
+
+    .summary-row:nth-child(2) .rank-badge {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .summary-row:nth-child(3) .rank-badge {
+      background: #fed7aa;
+      color: #9a3412;
+    }
+
+    .detail-box {
+      margin-top: 12px;
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      padding: 14px;
+      background: #f8fafc;
+    }
+
+    .detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .detail-title {
+      font-size: 1rem;
+      font-weight: 900;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .detail-item {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .detail-item .k {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .detail-item .v {
+      font-size: 1rem;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+
+    .detail-sub-list {
+      border-top: 1px solid #cbd5e1;
+      padding-top: 10px;
+    }
+
+    .detail-sub-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+
+    .detail-session {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 7px 10px;
+      margin-bottom: 6px;
+      font-size: 0.8rem;
     }
 
     .log-card {
@@ -533,7 +646,7 @@
       <!-- キロク室画面 -->
       <div id="panel-record" class="panel">
         <h2>
-          <span>ツム別通算集計</span>
+          <span>ツム別通算集計（タップで詳細・削除）</span>
           <div class="toolbar">
             <button type="button" class="btn btn-sub" id="export-csv-btn">CSV保存</button>
             <button type="button" class="btn btn-sub" id="import-csv-btn">CSV読込</button>
@@ -554,6 +667,7 @@
     const STORAGE_KEY = "tsum_efficiency_records_v4";
     let plays = [];
     let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let selectedSummaryKey = null;
 
     // タブ切替
     document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -696,6 +810,11 @@
       return { count, totalCoin, avgCoin, totalCost, multiplier, profit, totalSeconds, perMin };
     }
 
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      updateDatalist();
+    }
+
     // 保存
     document.getElementById("save-record-btn").addEventListener("click", () => {
       const tsumName = document.getElementById("tsum-name").value.trim() || "名称未設定";
@@ -722,8 +841,7 @@
       };
 
       records.unshift(record);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-      updateDatalist();
+      saveRecords();
 
       plays = [];
       renderPlayChips();
@@ -737,11 +855,19 @@
       list.innerHTML = names.map((n) => `<option value="${n}"></option>`).join("");
     }
 
+    function formatDuration(sec) {
+      const safe = Math.max(0, parseInt(sec, 10) || 0);
+      const m = Math.floor(safe / 60);
+      const s = safe % 60;
+      return `${m}分${s}秒`;
+    }
+
     function renderRecords() {
       const summaryEl = document.getElementById("summary-container");
       const logsEl = document.getElementById("logs-container");
 
       if (records.length === 0) {
+        selectedSummaryKey = null;
         summaryEl.innerHTML = `<div class="empty-msg">まだ記録がありません</div>`;
         logsEl.innerHTML = "";
         return;
@@ -752,12 +878,28 @@
       records.forEach((r) => {
         const key = `${r.tsumName} (${r.skill})`;
         if (!map[key]) {
-          map[key] = { key, count: 0, totalCoin: 0, profit: 0, totalSeconds: 0 };
+          map[key] = {
+            key,
+            tsumName: r.tsumName,
+            skill: r.skill,
+            sessionCount: 0,
+            count: 0,
+            totalCoin: 0,
+            totalCost: 0,
+            profit: 0,
+            totalSeconds: 0,
+            items: []
+          };
         }
+        map[key].sessionCount += 1;
         map[key].count += r.count;
         map[key].totalCoin += r.totalCoin;
+        map[key].totalCost += r.totalCost || 0;
         map[key].profit += r.profit;
         map[key].totalSeconds += r.totalSeconds;
+        if (r.items && !map[key].items.includes(r.items)) {
+          map[key].items.push(r.items);
+        }
       });
 
       const summaryList = Object.values(map).map((m) => ({
@@ -766,32 +908,92 @@
         perMin: m.totalSeconds > 0 ? Math.round((m.profit / m.totalSeconds) * 60) : 0
       })).sort((a, b) => b.perMin - a.perMin);
 
+      if (selectedSummaryKey && !map[selectedSummaryKey]) {
+        selectedSummaryKey = null;
+      }
+
+      const activeDetail = selectedSummaryKey ? summaryList.find((s) => s.key === selectedSummaryKey) : null;
+      const relatedLogs = activeDetail
+        ? records.filter((r) => `${r.tsumName} (${r.skill})` === activeDetail.key)
+        : [];
+
+      const detailHtml = activeDetail ? `
+        <div class="detail-box">
+          <div class="detail-header">
+            <div class="detail-title">詳細：${activeDetail.key}</div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-danger" onclick="deleteSummaryGroup('${encodeURIComponent(activeDetail.key)}')">このツムの記録を削除</button>
+              <button type="button" class="btn btn-sub" onclick="closeSummaryDetail()">閉じる</button>
+            </div>
+          </div>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <div class="k">通算プレイ回数 / 記録数</div>
+              <div class="v">${activeDetail.count}回（${activeDetail.sessionCount}件）</div>
+            </div>
+            <div class="detail-item">
+              <div class="k">1分効率（通算）</div>
+              <div class="v" style="color:#15803d;">${activeDetail.perMin.toLocaleString()} コイン/分</div>
+            </div>
+            <div class="detail-item">
+              <div class="k">総素コイン / 平均素コイン</div>
+              <div class="v">${activeDetail.totalCoin.toLocaleString()} / ${activeDetail.avgCoin.toLocaleString()}</div>
+            </div>
+            <div class="detail-item">
+              <div class="k">通算利益 / 通算消費</div>
+              <div class="v">${activeDetail.profit.toLocaleString()} / ${activeDetail.totalCost.toLocaleString()}</div>
+            </div>
+            <div class="detail-item">
+              <div class="k">合計所要時間</div>
+              <div class="v">${formatDuration(activeDetail.totalSeconds)}</div>
+            </div>
+            <div class="detail-item">
+              <div class="k">使用アイテム構成</div>
+              <div class="v" style="font-size:0.85rem;">${activeDetail.items.join("、") || "ノーアイテム"}</div>
+            </div>
+          </div>
+          <div class="detail-sub-list">
+            <div class="detail-sub-title">該当する保存履歴（${relatedLogs.length}件）</div>
+            ${relatedLogs.map((r) => `
+              <div class="detail-session">
+                <div>
+                  <strong>${r.date}</strong> ／ ${r.count}回 ／ ${formatDuration(r.totalSeconds)} ／ 効率 ${r.perMin.toLocaleString()}/分
+                </div>
+                <button type="button" class="btn btn-danger" onclick="deleteRecord(${r.id})">削除</button>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      ` : "";
+
       summaryEl.innerHTML = `
         <table class="summary-table">
           <thead>
             <tr>
-              <th>ツム</th>
+              <th>順位 / ツム</th>
               <th>回数</th>
               <th>平均素コイン</th>
               <th>1分効率</th>
             </tr>
           </thead>
           <tbody>
-            ${summaryList.map((s) => `
-              <tr>
-                <td><strong>${s.key}</strong></td>
-                <td>${s.count}回</td>
-                <td>${s.avgCoin.toLocaleString()}</td>
-                <td style="color:#15803d; font-weight:800;">${s.perMin.toLocaleString()}/分</td>
-              </tr>
-            `).join("")}
+            ${summaryList.map((s, idx) => {
+              const isSelected = s.key === selectedSummaryKey;
+              return `
+                <tr class="summary-row ${isSelected ? "selected" : ""}" onclick="toggleSummaryDetail('${encodeURIComponent(s.key)}')">
+                  <td><span class="rank-badge">${idx + 1}</span><strong>${s.key}</strong></td>
+                  <td>${s.count}回</td>
+                  <td>${s.avgCoin.toLocaleString()}</td>
+                  <td style="color:#15803d; font-weight:800;">${s.perMin.toLocaleString()}/分</td>
+                </tr>
+              `;
+            }).join("")}
           </tbody>
         </table>
+        ${detailHtml}
       `;
 
       logsEl.innerHTML = records.map((r) => {
-        const m = Math.floor(r.totalSeconds / 60);
-        const s = r.totalSeconds % 60;
         const mult = r.multiplier ?? 1.3;
         return `
           <div class="log-card">
@@ -799,7 +1001,7 @@
               <span>${r.tsumName} (${r.skill})</span>
               <button type="button" class="btn btn-danger" onclick="deleteRecord(${r.id})">削除</button>
             </div>
-            <div class="log-meta">${r.date} ／ ${r.count}回 ／ ${m}分${s}秒 ／ ${r.items}（${mult}倍）</div>
+            <div class="log-meta">${r.date} ／ ${r.count}回 ／ ${formatDuration(r.totalSeconds)} ／ ${r.items}（${mult}倍）</div>
             <div class="log-stats">
               <span>総: ${r.totalCoin.toLocaleString()}</span>
               <span>平均: ${r.avgCoin.toLocaleString()}</span>
@@ -812,21 +1014,41 @@
       }).join("");
     }
 
+    window.toggleSummaryDetail = function (encodedKey) {
+      const key = decodeURIComponent(encodedKey);
+      selectedSummaryKey = selectedSummaryKey === key ? null : key;
+      renderRecords();
+    };
+
+    window.closeSummaryDetail = function () {
+      selectedSummaryKey = null;
+      renderRecords();
+    };
+
+    window.deleteSummaryGroup = function (encodedKey) {
+      const key = decodeURIComponent(encodedKey);
+      if (!confirm(`「${key}」の記録をすべて削除しますか？`)) return;
+      records = records.filter((r) => `${r.tsumName} (${r.skill})` !== key);
+      if (selectedSummaryKey === key) selectedSummaryKey = null;
+      saveRecords();
+      renderRecords();
+    };
+
     window.deleteRecord = function (id) {
       if (!confirm("この記録を削除しますか？")) return;
       records = records.filter((r) => r.id !== id);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      saveRecords();
       renderRecords();
-      updateDatalist();
     };
 
     document.getElementById("reset-all-records-btn").addEventListener("click", () => {
       if (records.length === 0) return;
       if (!confirm("キロク室の記録をすべて削除して初期化しますか？（必要なら先にCSV保存してください）")) return;
       records = [];
+      selectedSummaryKey = null;
       localStorage.removeItem(STORAGE_KEY);
-      renderRecords();
       updateDatalist();
+      renderRecords();
     });
 
     // CSV エクスポート / インポート
@@ -935,9 +1157,9 @@
             };
           });
           records = imported;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+          selectedSummaryKey = null;
+          saveRecords();
           renderRecords();
-          updateDatalist();
           alert("CSVデータを読み込みました！");
         } catch {
           alert("CSVの読み込みに失敗しました。");
